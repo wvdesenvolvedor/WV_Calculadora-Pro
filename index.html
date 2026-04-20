@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" name="viewport"/>
+<meta content="#000000" name="theme-color"/>
+<meta content="yes" name="apple-mobile-web-app-capable"/>
+<meta content="black-translucent" name="apple-mobile-web-app-status-bar-style"/>
+<meta content="yes" name="mobile-web-app-capable"/>
+<meta content="telephone=no, date=no, email=no, address=no" name="format-detection"/>
+<title>WV_Calculadora Pro</title>
+<style>
+    :root{
+      --bg:#000000;
+      --bg-soft:#090909;
+      --panel:#050505;
+      --panel-2:#0d0d0d;
+      --text:#ffffff;
+      --muted:#9ca3af;
+      --line:rgba(255,255,255,.08);
+      --line-strong:rgba(255,255,255,.12);
+      --btn-num:#333333;
+      --btn-op:#ffa500;
+      --btn-fn:#a5a5a5;
+      --btn-fn-text:#000;
+      --btn-hover:#555;
+      --btn-op-hover:#ffc864;
+      --btn-fn-hover:#ccc;
+      --radius:22px;
+      --gap:10px;
+      --base-font: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      --scale:1;
+      --extenso:#00ff62;
+      --shadow:0 16px 40px rgba(0,0,0,.38);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    html,body{height:100%}
+    html{
+      background:var(--bg);
+      overscroll-behavior:none;
+      -webkit-text-size-adjust:100%;
+      touch-action:manipulation;
+    }
+    body{
+      margin:0;
+      min-height:100dvh;
+      background:
+        radial-gradient(circle at top, rgba(255,165,0,.09), transparent 25%),
+        linear-gradient(180deg, #050505 0%, #000 100%);
+      color:var(--text);
+      font-family:var(--base-font);
+      padding:
+        max(12px, var(--safe-top))
+        max(10px, var(--safe-right))
+        max(12px, var(--safe-bottom))
+        max(10px, var(--safe-left));
+      display:flex;
+      justify-content:center;
+    }
+    .shell{
+      width:min(100%, 520px);
+      min-height:calc(100dvh - max(24px, var(--safe-top)) - max(24px, var(--safe-bottom)));
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+    }
+    .topbar{
+      display:flex;
+      align-items:center;
+      gap:12px;
+      padding:14px 14px 12px;
+      background:rgba(8,8,8,.9);
+      border:1px solid var(--line);
+      border-radius:20px;
+      backdrop-filter:blur(18px);
+      box-shadow:var(--shadow);
+      position:sticky;
+      top:0;
+      z-index:5;
+    }
+    .logo{
+      width:44px;height:44px;border-radius:14px;
+      display:grid;place-items:center;
+      background:linear-gradient(180deg, #ffbb33 0%, #ffa500 100%);
+      color:#000;font-weight:900;font-size:18px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 8px 18px rgba(255,165,0,.22);
+      flex:0 0 auto;
+    }
+    .title{font-size:18px;font-weight:900;letter-spacing:-.02em}
+    .app{
+      flex:1;
+      display:flex;
+    }
+    .panel{
+      flex:1;
+      display:flex;
+      flex-direction:column;
+      background:linear-gradient(180deg, rgba(11,11,11,.98) 0%, rgba(3,3,3,.98) 100%);
+      border-radius:26px;
+      padding:14px;
+      border:1px solid var(--line);
+      box-shadow:var(--shadow);
+      overflow:hidden;
+    }
+    .display{
+      padding:8px 6px 14px;
+      min-height:168px;
+      display:flex;
+      flex-direction:column;
+      justify-content:flex-end;
+      border-bottom:1px solid rgba(255,255,255,.05);
+      margin-bottom:12px;
+    }
+    .display-extenso{
+      min-height:30px;
+      color:var(--extenso);
+      font-size:clamp(11px, 2.8vw, 13px);
+      text-align:right;
+      font-style:italic;
+      white-space:pre-wrap;
+      line-height:1.25;
+      word-break:break-word;
+    }
+    .display-historico{
+      min-height:22px;
+      color:var(--muted);
+      font-size:clamp(13px, 3vw, 15px);
+      text-align:right;
+      margin-top:4px;
+    }
+    .display-main{
+      font-size:clamp(42px, 12vw, 56px);
+      font-weight:900;
+      text-align:right;
+      line-height:1;
+      overflow-wrap:anywhere;
+      word-break:break-word;
+      letter-spacing:-.04em;
+      margin-top:4px;
+    }
+    .grid{display:grid;gap:var(--gap);flex:1}
+    .grid-4{grid-template-columns:repeat(4,1fr);align-content:end}
+    .key{
+      border:0;
+      border-radius:18px;
+      padding:14px 8px;
+      font-weight:900;
+      font-size:clamp(18px, 4.3vw, 22px);
+      cursor:pointer;
+      min-height:64px;
+      touch-action:manipulation;
+      user-select:none;
+      transition:transform .08s ease, filter .12s ease, background .12s ease;
+      box-shadow: inset 0 -1px 0 rgba(0,0,0,.25);
+    }
+    .key.num{background:#353535;color:var(--text)}
+    .key.op{background:linear-gradient(180deg, #ffbb33 0%, #ffa500 100%);color:#000}
+    .key.fn{background:#b4b4b4;color:#000}
+    .key.eq{background:linear-gradient(180deg, #37a2ff 0%, #007aff 100%);color:#ffffff;}
+
+    @media (hover:hover) and (pointer:fine){
+      .key.num:hover{background:var(--btn-hover)}
+      .key.op:hover{background:var(--btn-op-hover)}
+      .key.fn:hover{background:var(--btn-fn-hover)}
+      .key.eq:hover{background:#52afff;}
+    }
+    .key:active{transform:scale(.975);filter:brightness(.97);}
+
+    @media (max-width: 540px){
+      body{padding: max(8px, var(--safe-top)) max(6px, var(--safe-right)) max(8px, var(--safe-bottom)) max(6px, var(--safe-left));}
+      .shell{width:100%;min-height:100dvh;gap:8px}
+      .topbar{padding:12px;border-radius:18px}
+      .title{font-size:16px}
+      .panel{padding:12px;border-radius:22px}
+      .display{min-height:150px;padding:4px 2px 12px}
+      .key{min-height:62px;border-radius:16px}
+    }
+</style>
+
+<style id="wv-splash-css">
+    #splash-screen { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background-color: #0d1117; display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 999999; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; transition: opacity 0.5s ease; }
+    .splash-container { border: 2px solid #58a6ff; padding: 40px 60px; text-align: center; border-radius: 8px; background-color: #0d1117; box-shadow: 0 0 20px rgba(88, 166, 255, 0.2); }
+    .splash-icon { font-size: 60px; color: #79c0ff; margin-bottom: 10px; }
+    .splash-title { color: #c9d1d9; font-size: 24px; font-weight: bold; margin: 10px 0 5px 0; }
+    .splash-sub1 { color: #58a6ff; font-size: 14px; font-weight: bold; margin: 0; }
+    .splash-sub2 { color: #79c0ff; font-size: 12px; margin: 5px 0 15px 0; }
+    .splash-load-text { color: #c9d1d9; font-size: 12px; margin-bottom: 8px; }
+    .progress-bar { width: 260px; height: 12px; background-color: #30363d; border-radius: 6px; overflow: hidden; margin: 0 auto; position: relative; }
+    .progress-fill { width: 50%; height: 100%; background-color: #58a6ff; border-radius: 6px; position: absolute; animation: loadingBar 1.5s infinite ease-in-out; }
+    @keyframes loadingBar { 0% { left: -50%; } 50% { left: 100%; } 100% { left: -50%; } }
+</style>
+</head>
+<body>
+
+<div id="splash-screen">
+    <div class="splash-container">
+        <div class="splash-icon">⚡</div>
+        <h1 class="splash-title">WV_Desenvolvedor de Software</h1>
+        <p class="splash-sub1">Wellington Viana</p>
+        <p class="splash-sub2">@wellingtonviana.pego</p>
+        <p class="splash-load-text">Inicializando sistema...</p>
+        <div class="progress-bar"><div class="progress-fill"></div></div>
+    </div>
+</div>
+
+<div class="shell">
+<header class="topbar">
+<div class="logo">WV</div>
+<div>
+<div class="title">WV_Calculadora Pro</div>
+<div style="font-size:12px; color:#ffffff; opacity:.8; margin-top:2px;">
+<a href="https://www.instagram.com/wellingtonviana.pego/" style="color:#ffffff; text-decoration:none; font-weight:700;" target="_blank">@wellingtonviana.pego</a>
+</div>
+</div>
+</header>
+<main class="app">
+<section class="panel" id="tab-calc">
+<div class="display">
+<div class="display-extenso" id="calcExtenso"></div>
+<div class="display-historico" id="calcHist"></div>
+<div class="display-main" id="calcVisor">0</div>
+</div>
+<div class="grid grid-4" id="calcKeys"></div>
+</section>
+</main>
+</div>
+<script>
+    const $ = (sel) => document.querySelector(sel);
+
+    function parseBRNumber(s){
+      if (!s) return 0;
+      return Number(String(s).replace(/\./g, '').replace(',', '.'));
+    }
+
+    function formatBR(n){
+      if (!Number.isFinite(n)) return 'Erro';
+      let s = n.toFixed(10); 
+      if (s.includes('.')) s = s.replace(/0+$/, '').replace(/\.$/, '');
+      const parts = s.split('.');
+      let formatted = Number(parts[0]).toLocaleString('pt-BR');
+      return parts[1] ? formatted + ',' + parts[1] : formatted;
+    }
+
+    function formatInput(raw) {
+      if (raw === '0' || raw === '') return '0';
+      let [int, dec] = raw.split(',');
+      let formattedInt = int === '' ? '' : Number(int).toLocaleString('pt-BR');
+      return dec !== undefined ? formattedInt + ',' + dec : formattedInt;
+    }
+
+    const unidades = ['', 'um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove'];
+    const especiais = ['dez', 'onze', 'doze', 'treze', 'catorze', 'quinze', 'dezesseis', 'dezessete', 'dezoito', 'dezenove'];
+    const dezenas = ['', '', 'vinte', 'trinta', 'quarenta', 'cinquenta', 'sessenta', 'setenta', 'oitenta', 'noventa'];
+    const centenas = ['', 'cento', 'duzentos', 'trezentos', 'quatrocentos', 'quinhentos', 'seiscentos', 'setecentos', 'oitocentos', 'novecentos'];
+
+    function blocoExtenso(n){
+      if (n === 0) return '';
+      if (n === 100) return 'cem';
+      const parts = []; const c = Math.floor(n/100); let r = n % 100;
+      if (c>0) parts.push(centenas[c]);
+      if (r>0){
+        if (r<10) parts.push(unidades[r]);
+        else if (r<20) parts.push(especiais[r-10]);
+        else { const d = Math.floor(r/10), u = r%10; parts.push(dezenas[d]); if (u>0) parts.push(unidades[u]); }
+      }
+      return parts.join(' e ');
+    }
+
+    function numeroPorExtenso(numero){
+      if (!Number.isFinite(numero)) return '';
+      if (numero === 0) return 'ZERO';
+      let sinal = ''; if (numero < 0){ sinal = 'MENOS '; numero = Math.abs(numero); }
+      
+      let s = n => {
+        let inteira = Math.floor(n);
+        if (inteira === 0) return 'ZERO';
+        const escalas = ['','mil','milhão','bilhão','trilhão']; const parts = [];
+        let tmp = inteira, i=0;
+        while(tmp > 0){
+          const bloco = tmp % 1000;
+          if (bloco > 0){
+            let e = blocoExtenso(bloco);
+            if (i>0){ 
+                let esc = escalas[i]; 
+                if (bloco > 1 && i>1) esc = esc.replace('ão','ões'); 
+                parts.push((e + ' ' + esc).trim()); 
+            } else parts.push(e);
+          }
+          tmp = Math.floor(tmp/1000); i++;
+        }
+        return parts.reverse().join(' e ');
+      };
+
+      let inteiraPart = Math.floor(numero);
+      let res = s(inteiraPart);
+      
+      let numStr = numero.toString();
+      let decStr = numStr.includes('.') ? numStr.split('.')[1] : '';
+
+      if (decStr && Number(decStr) > 0){
+          res += ' VÍRGULA ';
+          // NOVA LÓGICA: Se tiver até 2 dígitos decimais, lê como número agrupado
+          if (decStr.length <= 2) {
+              let valDec = Number(decStr);
+              if (decStr.length === 2 && decStr.startsWith('0')) {
+                  res += 'ZERO ' + s(valDec);
+              } else {
+                  res += blocoExtenso(valDec);
+              }
+          } else {
+              // Acima de 2 dígitos lê um por um (padrão técnico)
+              for(let d of decStr) res += (d==='0'?'ZERO':unidades[Number(d)]) + ' ';
+          }
+      }
+      return (sinal + res).toUpperCase().trim();
+    }
+
+    const calc = { expr:'', currentRaw:'0', resultShown:false, percentStr:'' };
+
+    function softHaptic(){ if (navigator.vibrate) navigator.vibrate(8); }
+
+    function calcAllClear(){
+      calc.expr = ''; calc.currentRaw = '0'; calc.resultShown = false; calc.percentStr = '';
+      $('#calcHist').textContent = ''; $('#calcExtenso').textContent = ''; $('#calcVisor').textContent = '0';
+    }
+
+    function calcUpdateVisor(){
+      $('#calcVisor').textContent = formatInput(calc.currentRaw);
+      let val = parseBRNumber(calc.currentRaw);
+      $('#calcExtenso').textContent = isNaN(val) ? '' : numeroPorExtenso(val);
+    }
+
+    function handleCalcKey(v){
+      if (/^[0-9]$/.test(v)) {
+        if (calc.resultShown) calcAllClear();
+        if (calc.currentRaw === '0') calc.currentRaw = '';
+        calc.currentRaw += v;
+        calcUpdateVisor();
+        return;
+      }
+
+      if (v === ',') {
+        if (calc.resultShown) calcAllClear();
+        if (!calc.currentRaw.includes(',')) {
+          calc.currentRaw += ',';
+        }
+        calcUpdateVisor();
+        return;
+      }
+
+      if (v === '.') {
+        if (calc.resultShown) calcAllClear();
+        if (calc.currentRaw !== '0' && calc.currentRaw !== '') {
+          calc.currentRaw += '000';
+          calcUpdateVisor();
+        }
+        return;
+      }
+
+      if (['÷','×','-','+'].includes(v)) {
+        let n = parseBRNumber(calc.currentRaw);
+        let opMap = {'÷':'/', '×':'*', '-':'-', '+':'+'};
+        calc.expr = n + ' ' + opMap[v] + ' ';
+        $('#calcHist').textContent = formatBR(n) + ' ' + v;
+        calc.percentStr = ''; 
+        calc.currentRaw = '0'; calc.resultShown = false;
+        return;
+      }
+
+      if (v === '%DE') {
+        let n = parseBRNumber(calc.currentRaw);
+        calc.expr = n + ' DE '; 
+        $('#calcHist').textContent = formatBR(n) + '% de';
+        calc.currentRaw = '0'; calc.resultShown = false;
+        calc.percentStr = ''; 
+        return;
+      }
+
+      if (v === '=') {
+        if (!calc.expr) return;
+        let n2 = parseBRNumber(calc.currentRaw);
+        let res;
+
+        if (calc.expr.includes(' DE ')) {
+          let n1 = Number(calc.expr.split(' DE ')[0]);
+          res = (n1 / 100) * n2;
+          $('#calcHist').textContent = formatBR(n1) + '% de ' + formatBR(n2) + ' (' + formatBR(res) + ') =';
+        } 
+        else {
+          let finalExpr = calc.expr + n2;
+          try {
+            res = eval(finalExpr);
+            let currentHist = $('#calcHist').textContent;
+            if (calc.percentStr) {
+               $('#calcHist').textContent = currentHist + ' ' + calc.percentStr + ' (' + formatBR(n2) + ') =';
+               calc.percentStr = ''; 
+            } else {
+               $('#calcHist').textContent += ' ' + formatBR(n2) + ' =';
+            }
+          } catch(e) { calcAllClear(); $('#calcVisor').textContent = 'Erro'; return; }
+        }
+
+        let formattedResult = formatBR(res);
+        $('#calcVisor').textContent = formattedResult;
+        $('#calcExtenso').textContent = numeroPorExtenso(res);
+        calc.currentRaw = formattedResult; 
+        calc.expr = ''; calc.resultShown = true;
+        return;
+      }
+
+      if (v === 'AC') return calcAllClear();
+
+      if (v === '%') {
+        let n2 = parseBRNumber(calc.currentRaw);
+        if (calc.expr) {
+          let n1 = Number(calc.expr.split(' ')[0]);
+          let op = calc.expr.split(' ')[1];
+          let perc;
+          if (op === '+' || op === '-') perc = n1 * (n2 / 100);
+          else perc = n2 / 100;
+          
+          calc.percentStr = formatBR(n2) + '%'; 
+          calc.currentRaw = formatBR(perc);
+        } else {
+          calc.percentStr = formatBR(n2) + '%';
+          calc.currentRaw = formatBR(n2 / 100);
+        }
+        calcUpdateVisor();
+        return;
+      }
+    }
+
+    function buildCalcKeys(){
+      const keys = [
+        ['AC','fn'], ['%DE','fn'], ['%','fn'], ['÷','op'],
+        ['7','num'], ['8','num'], ['9','num'], ['×','op'],
+        ['4','num'], ['5','num'], ['6','num'], ['-','op'],
+        ['1','num'], ['2','num'], ['3','num'], ['+','op'],
+        ['0','num'], ['.','num'], [',','num'], ['=','eq']
+      ];
+      const host = $('#calcKeys'); host.innerHTML = '';
+      keys.forEach(([txt, kind, extra]) => {
+        const b = document.createElement('button');
+        b.className = `key ${kind} ${extra || ''}`.trim();
+        b.textContent = txt === '.' ? '000' : txt;
+        b.onclick = () => { softHaptic(); handleCalcKey(txt); };
+        host.appendChild(b);
+      });
+    }
+
+    buildCalcKeys();
+</script>
+
+<script id="wv-splash-js">
+    window.addEventListener('load', function() {
+        setTimeout(function() {
+            var splash = document.getElementById('splash-screen');
+            if(splash) {
+                splash.style.opacity = '0';
+                setTimeout(function() { splash.style.display = 'none'; }, 500);
+            }
+        }, 2600);
+    });
+</script>
+
+</body>
+</html>
