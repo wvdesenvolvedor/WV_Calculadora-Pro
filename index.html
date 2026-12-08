@@ -2,13 +2,14 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8"/>
-<meta content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" name="viewport"/>
+<meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"/>
 <meta content="#000000" name="theme-color"/>
 <meta content="yes" name="apple-mobile-web-app-capable"/>
 <meta content="black-translucent" name="apple-mobile-web-app-status-bar-style"/>
 <meta content="yes" name="mobile-web-app-capable"/>
 <meta content="telephone=no, date=no, email=no, address=no" name="format-detection"/>
-<title>WV_Calculadora Pro</title>
+<title>WV Calculadora</title>
+<meta name="description" content="WV Calculadora: calculadora com número por extenso, porcentagem, histórico e modo científico."/>
 <style>
     :root{
       --bg:#000000;
@@ -144,6 +145,7 @@
     }
     .grid{display:grid;gap:var(--gap);flex:1}
     .grid-4{grid-template-columns:repeat(4,1fr);align-content:end}
+    #calcKeys .key:nth-last-child(2),#calcKeys .key:last-child{grid-column:span 2}
     .key{
       border:0;
       border-radius:18px;
@@ -179,8 +181,22 @@
       .display{min-height:150px;padding:4px 2px 12px}
       .key{min-height:62px;border-radius:16px}
     }
-</style>
 
+    .top-actions{margin-left:auto;display:flex;gap:8px}
+    .icon-btn{border:1px solid var(--line-strong);background:#151515;color:#fff;border-radius:12px;min-width:48px;min-height:48px;font-size:19px;font-weight:800;cursor:pointer}
+    .icon-btn[aria-pressed="true"]{background:var(--btn-op);color:#000}
+    .key:focus-visible,.icon-btn:focus-visible,a:focus-visible{outline:3px solid #37a2ff;outline-offset:2px}
+    .sci{display:none;grid-template-columns:repeat(4,1fr);gap:var(--gap);margin-bottom:var(--gap)}
+    .sci.open{display:grid}
+    .sci .key{min-height:52px;font-size:17px;background:#1c1c1c;color:#ffc864}
+    .history{display:none;border-top:1px solid var(--line);margin-top:12px;padding-top:10px;max-height:38dvh;overflow:auto}
+    .history.open{display:block}
+    .history-head{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-weight:800;margin-bottom:8px}
+    .history-head button{border:1px solid var(--line-strong);background:#151515;color:#ffc864;border-radius:10px;min-height:44px;padding:8px 14px;font-weight:800;cursor:pointer}
+    .hist-item{display:block;width:100%;text-align:right;background:#101010;color:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;cursor:pointer;font-size:15px}
+    .hist-item small{display:block;color:var(--muted)}
+    .hist-empty{color:var(--muted);text-align:center;padding:14px}
+</style>
 <style id="wv-splash-css">
     #splash-screen { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background-color: #0d1117; display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 999999; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; transition: opacity 0.5s ease; }
     .splash-container { border: 2px solid #58a6ff; padding: 40px 60px; text-align: center; border-radius: 8px; background-color: #0d1117; box-shadow: 0 0 20px rgba(88, 166, 255, 0.2); }
@@ -201,7 +217,7 @@
         <div class="splash-icon">⚡</div>
         <h1 class="splash-title">WV_Desenvolvedor de Software</h1>
         <p class="splash-sub1">Wellington Viana</p>
-        <p class="splash-sub2">@wellingtonviana.pego</p>
+        <p class="splash-sub2">@wv_wellingtonviana</p>
         <p class="splash-load-text">Inicializando sistema...</p>
         <div class="progress-bar"><div class="progress-fill"></div></div>
     </div>
@@ -211,10 +227,14 @@
 <header class="topbar">
 <div class="logo">WV</div>
 <div>
-<div class="title">WV_Calculadora Pro</div>
+<div class="title">WV Calculadora</div>
 <div style="font-size:12px; color:#ffffff; opacity:.8; margin-top:2px;">
-<a href="https://www.instagram.com/wellingtonviana.pego/" style="color:#ffffff; text-decoration:none; font-weight:700;" target="_blank">@wellingtonviana.pego</a>
+<a href="https://www.instagram.com/wv_wellingtonviana/" style="color:#ffffff; text-decoration:none; font-weight:700;" target="_blank" rel="noopener noreferrer">@wv_wellingtonviana</a>
 </div>
+</div>
+<div class="top-actions">
+<button class="icon-btn" id="btnSci" type="button" aria-pressed="false" aria-label="Modo científico" title="Científica">fx</button>
+<button class="icon-btn" id="btnHist" type="button" aria-pressed="false" aria-label="Histórico de cálculos" title="Histórico">🕘</button>
 </div>
 </header>
 <main class="app">
@@ -222,9 +242,14 @@
 <div class="display">
 <div class="display-extenso" id="calcExtenso"></div>
 <div class="display-historico" id="calcHist"></div>
-<div class="display-main" id="calcVisor">0</div>
+<div class="display-main" id="calcVisor" aria-live="polite">0</div>
 </div>
+<div class="sci" id="sciKeys" aria-label="Funções científicas"></div>
 <div class="grid grid-4" id="calcKeys"></div>
+<div class="history" id="historyPanel">
+<div class="history-head"><span>Histórico</span><button id="btnClearHist" type="button">Limpar</button></div>
+<div id="historyList"></div>
+</div>
 </section>
 </main>
 </div>
@@ -235,21 +260,30 @@
       if (!s) return 0;
       return Number(String(s).replace(/\./g, '').replace(',', '.'));
     }
-
+    function round10(n){ return Math.round(n * 1e10) / 1e10; }
     function formatBR(n){
       if (!Number.isFinite(n)) return 'Erro';
-      let s = n.toFixed(10); 
+      n = round10(n);
+      if (Object.is(n, -0)) n = 0;
+      if (Math.abs(n) >= 1e15) return n.toExponential(6).replace('.', ',');
+      let s = n.toFixed(10);
       if (s.includes('.')) s = s.replace(/0+$/, '').replace(/\.$/, '');
+      const neg = s.startsWith('-'); if (neg) s = s.slice(1);
       const parts = s.split('.');
       let formatted = Number(parts[0]).toLocaleString('pt-BR');
-      return parts[1] ? formatted + ',' + parts[1] : formatted;
+      return (neg ? '-' : '') + (parts[1] ? formatted + ',' + parts[1] : formatted);
     }
-
+    function toRaw(n){
+      if (!Number.isFinite(n)) return '0';
+      n = round10(n); if (Object.is(n, -0)) n = 0;
+      return String(n).replace('.', ',');
+    }
     function formatInput(raw) {
-      if (raw === '0' || raw === '') return '0';
-      let [int, dec] = raw.split(',');
-      let formattedInt = int === '' ? '' : Number(int).toLocaleString('pt-BR');
-      return dec !== undefined ? formattedInt + ',' + dec : formattedInt;
+      if (raw === '0' || raw === '' || raw === '-') return raw || '0';
+      let neg = raw.startsWith('-'); let r = neg ? raw.slice(1) : raw;
+      let [int, dec] = r.split(',');
+      let formattedInt = int === '' ? '0' : Number(int).toLocaleString('pt-BR');
+      return (neg ? '-' : '') + (dec !== undefined ? formattedInt + ',' + dec : formattedInt);
     }
 
     const unidades = ['', 'um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove'];
@@ -284,7 +318,8 @@
           const bloco = tmp % 1000;
           if (bloco > 0){
             let e = blocoExtenso(bloco);
-            if (i>0){ 
+            if (i===1 && bloco===1){ parts.push('mil'); }
+            else if (i>0){ 
                 let esc = escalas[i]; 
                 if (bloco > 1 && i>1) esc = esc.replace('ão','ões'); 
                 parts.push((e + ' ' + esc).trim()); 
@@ -319,140 +354,237 @@
       return (sinal + res).toUpperCase().trim();
     }
 
-    const calc = { expr:'', currentRaw:'0', resultShown:false, percentStr:'' };
+
+    const calc = { acc:null, op:null, currentRaw:'0', waiting:false, resultShown:false, error:false, percentStr:'' };
+    const HIST_KEY = 'wv-calculadora-historico-v1';
+    let historico = [];
+    try { historico = JSON.parse(localStorage.getItem(HIST_KEY)) || []; if (!Array.isArray(historico)) historico = []; } catch(e) { historico = []; }
+    function saveHistorico(){ try { localStorage.setItem(HIST_KEY, JSON.stringify(historico.slice(0,50))); } catch(e){} }
+    function renderHistorico(){
+      const host = $('#historyList');
+      if (!historico.length){ host.innerHTML = '<div class="hist-empty">Nenhum cálculo ainda.</div>'; return; }
+      host.innerHTML = '';
+      historico.forEach(function(h){
+        const b = document.createElement('button');
+        b.className = 'hist-item'; b.type = 'button';
+        b.innerHTML = '<small></small><strong></strong>';
+        b.querySelector('small').textContent = h.expr;
+        b.querySelector('strong').textContent = '= ' + h.result;
+        b.setAttribute('aria-label', 'Usar resultado ' + h.result);
+        b.onclick = function(){
+          calcAllClear();
+          calc.currentRaw = toRaw(parseBRNumber(h.result));
+          calcUpdateVisor();
+        };
+        host.appendChild(b);
+      });
+    }
+    function pushHistorico(expr, res){
+      historico.unshift({expr: expr, result: formatBR(res)});
+      historico = historico.slice(0,50);
+      saveHistorico(); renderHistorico();
+    }
 
     function softHaptic(){ if (navigator.vibrate) navigator.vibrate(8); }
 
     function calcAllClear(){
-      calc.expr = ''; calc.currentRaw = '0'; calc.resultShown = false; calc.percentStr = '';
+      calc.acc = null; calc.op = null; calc.currentRaw = '0';
+      calc.waiting = false; calc.resultShown = false; calc.error = false; calc.percentStr = '';
       $('#calcHist').textContent = ''; $('#calcExtenso').textContent = ''; $('#calcVisor').textContent = '0';
     }
-
+    function showError(){
+      calc.error = true; calc.resultShown = true; calc.acc = null; calc.op = null; calc.waiting = false;
+      $('#calcVisor').textContent = 'Erro';
+      $('#calcExtenso').textContent = '';
+    }
     function calcUpdateVisor(){
       $('#calcVisor').textContent = formatInput(calc.currentRaw);
       let val = parseBRNumber(calc.currentRaw);
       $('#calcExtenso').textContent = isNaN(val) ? '' : numeroPorExtenso(val);
     }
-
-    function handleCalcKey(v){
-      if (/^[0-9]$/.test(v)) {
-        if (calc.resultShown) calcAllClear();
-        if (calc.currentRaw === '0') calc.currentRaw = '';
-        calc.currentRaw += v;
-        calcUpdateVisor();
-        return;
-      }
-
-      if (v === ',') {
-        if (calc.resultShown) calcAllClear();
-        if (!calc.currentRaw.includes(',')) {
-          calc.currentRaw += ',';
-        }
-        calcUpdateVisor();
-        return;
-      }
-
-      if (v === '.') {
-        if (calc.resultShown) calcAllClear();
-        if (calc.currentRaw !== '0' && calc.currentRaw !== '') {
-          calc.currentRaw += '000';
-          calcUpdateVisor();
-        }
-        return;
-      }
-
-      if (['÷','×','-','+'].includes(v)) {
-        let n = parseBRNumber(calc.currentRaw);
-        let opMap = {'÷':'/', '×':'*', '-':'-', '+':'+'};
-        calc.expr = n + ' ' + opMap[v] + ' ';
-        $('#calcHist').textContent = formatBR(n) + ' ' + v;
-        calc.percentStr = ''; 
-        calc.currentRaw = '0'; calc.resultShown = false;
-        return;
-      }
-
-      if (v === '%DE') {
-        let n = parseBRNumber(calc.currentRaw);
-        calc.expr = n + ' DE '; 
-        $('#calcHist').textContent = formatBR(n) + '% de';
-        calc.currentRaw = '0'; calc.resultShown = false;
-        calc.percentStr = ''; 
-        return;
-      }
-
-      if (v === '=') {
-        if (!calc.expr) return;
-        let n2 = parseBRNumber(calc.currentRaw);
-        let res;
-
-        if (calc.expr.includes(' DE ')) {
-          let n1 = Number(calc.expr.split(' DE ')[0]);
-          res = (n1 / 100) * n2;
-          $('#calcHist').textContent = formatBR(n1) + '% de ' + formatBR(n2) + ' (' + formatBR(res) + ') =';
-        } 
-        else {
-          let finalExpr = calc.expr + n2;
-          try {
-            res = eval(finalExpr);
-            let currentHist = $('#calcHist').textContent;
-            if (calc.percentStr) {
-               $('#calcHist').textContent = currentHist + ' ' + calc.percentStr + ' (' + formatBR(n2) + ') =';
-               calc.percentStr = ''; 
-            } else {
-               $('#calcHist').textContent += ' ' + formatBR(n2) + ' =';
-            }
-          } catch(e) { calcAllClear(); $('#calcVisor').textContent = 'Erro'; return; }
-        }
-
-        let formattedResult = formatBR(res);
-        $('#calcVisor').textContent = formattedResult;
-        $('#calcExtenso').textContent = numeroPorExtenso(res);
-        calc.currentRaw = formattedResult; 
-        calc.expr = ''; calc.resultShown = true;
-        return;
-      }
-
-      if (v === 'AC') return calcAllClear();
-
-      if (v === '%') {
-        let n2 = parseBRNumber(calc.currentRaw);
-        if (calc.expr) {
-          let n1 = Number(calc.expr.split(' ')[0]);
-          let op = calc.expr.split(' ')[1];
-          let perc;
-          if (op === '+' || op === '-') perc = n1 * (n2 / 100);
-          else perc = n2 / 100;
-          
-          calc.percentStr = formatBR(n2) + '%'; 
-          calc.currentRaw = formatBR(perc);
-        } else {
-          calc.percentStr = formatBR(n2) + '%';
-          calc.currentRaw = formatBR(n2 / 100);
-        }
-        calcUpdateVisor();
-        return;
+    function compute(a, op, b){
+      switch(op){
+        case '+': return a + b;
+        case '-': return a - b;
+        case '×': return a * b;
+        case '÷': return b === 0 ? NaN : a / b;
+        case '^': return Math.pow(a, b);
+        case 'DE': return (a / 100) * b;
+        default: return b;
       }
     }
+    function opLabel(op){ return op === 'DE' ? '% de' : (op === '^' ? 'xʸ' : op); }
 
+    function inputDigit(v){
+      if (calc.error || calc.resultShown) calcAllClear();
+      if (calc.waiting){ calc.currentRaw = v; calc.waiting = false; }
+      else {
+        if (calc.currentRaw.replace(/[-,]/g,'').length >= 15) return;
+        if (calc.currentRaw === '0') calc.currentRaw = v;
+        else if (calc.currentRaw === '-0') calc.currentRaw = '-' + v;
+        else calc.currentRaw += v;
+      }
+      calcUpdateVisor();
+    }
+    function inputComma(){
+      if (calc.error || calc.resultShown) calcAllClear();
+      if (calc.waiting){ calc.currentRaw = '0,'; calc.waiting = false; }
+      else if (!calc.currentRaw.includes(',')) calc.currentRaw += ',';
+      calcUpdateVisor();
+    }
+    function inputOperator(v){
+      if (calc.error) calcAllClear();
+      let n = parseBRNumber(calc.currentRaw);
+      if (calc.acc !== null && calc.op && !calc.waiting){
+        let res = compute(calc.acc, calc.op, n);
+        if (!Number.isFinite(res)){ $('#calcHist').textContent = formatBR(calc.acc) + ' ' + opLabel(calc.op) + ' ' + formatBR(n) + ' ='; showError(); return; }
+        calc.acc = round10(res);
+      } else if (!calc.waiting || calc.acc === null) {
+        calc.acc = n;
+      }
+      calc.op = v; calc.waiting = true; calc.resultShown = false; calc.percentStr = '';
+      $('#calcHist').textContent = formatBR(calc.acc) + ' ' + opLabel(v);
+      calc.currentRaw = toRaw(calc.acc);
+      calcUpdateVisor();
+    }
+    function inputEquals(){
+      if (calc.error || calc.acc === null || !calc.op) return;
+      let n2 = parseBRNumber(calc.currentRaw);
+      let res = compute(calc.acc, calc.op, n2);
+      let exprTxt = formatBR(calc.acc) + ' ' + opLabel(calc.op) + ' ' +
+        (calc.percentStr ? calc.percentStr + ' (' + formatBR(n2) + ')' : formatBR(n2));
+      $('#calcHist').textContent = exprTxt + ' =';
+      if (!Number.isFinite(res)){ showError(); return; }
+      res = round10(res);
+      pushHistorico(exprTxt, res);
+      calc.currentRaw = toRaw(res);
+      calc.acc = null; calc.op = null; calc.waiting = false;
+      calc.resultShown = true; calc.percentStr = '';
+      calcUpdateVisor();
+    }
+    function inputPercent(){
+      if (calc.error) return;
+      let n2 = parseBRNumber(calc.currentRaw);
+      let perc;
+      if (calc.acc !== null && (calc.op === '+' || calc.op === '-')) perc = calc.acc * (n2 / 100);
+      else perc = n2 / 100;
+      calc.percentStr = formatBR(n2) + '%';
+      calc.currentRaw = toRaw(perc);
+      calc.waiting = false; calc.resultShown = false;
+      calcUpdateVisor();
+    }
+    function inputUnary(v){
+      if (calc.error) calcAllClear();
+      let n = parseBRNumber(calc.currentRaw);
+      let res, label;
+      switch(v){
+        case '√': res = n < 0 ? NaN : Math.sqrt(n); label = '√(' + formatBR(n) + ')'; break;
+        case 'x²': res = n * n; label = '(' + formatBR(n) + ')²'; break;
+        case '1/x': res = n === 0 ? NaN : 1 / n; label = '1/(' + formatBR(n) + ')'; break;
+        case 'log': res = n <= 0 ? NaN : Math.log10(n); label = 'log(' + formatBR(n) + ')'; break;
+        case 'ln': res = n <= 0 ? NaN : Math.log(n); label = 'ln(' + formatBR(n) + ')'; break;
+        case 'sin': res = Math.sin(n * Math.PI / 180); label = 'sin(' + formatBR(n) + '°)'; break;
+        case 'cos': res = Math.cos(n * Math.PI / 180); label = 'cos(' + formatBR(n) + '°)'; break;
+        case 'tan': res = Math.tan(n * Math.PI / 180); label = 'tan(' + formatBR(n) + '°)'; break;
+        default: return;
+      }
+      $('#calcHist').textContent = label + ' =';
+      if (!Number.isFinite(res)){ showError(); return; }
+      res = round10(res);
+      pushHistorico(label, res);
+      calc.currentRaw = toRaw(res);
+      calc.waiting = false; calc.resultShown = true;
+      calcUpdateVisor();
+    }
+
+    function handleCalcKey(v){
+      if (/^[0-9]$/.test(v)) return inputDigit(v);
+      if (v === ',') return inputComma();
+      if (v === '000') {
+        if (calc.error || calc.resultShown) calcAllClear();
+        if (!calc.waiting && calc.currentRaw !== '0' && calc.currentRaw !== '-0') {
+          calc.currentRaw += '000'; calcUpdateVisor();
+        }
+        return;
+      }
+      if (['÷','×','-','+','^'].includes(v)) return inputOperator(v);
+      if (v === '%DE') return inputOperator('DE');
+      if (v === '=') return inputEquals();
+      if (v === 'AC') return calcAllClear();
+      if (v === '%') return inputPercent();
+      if (v === '+/-') {
+        if (calc.error) return;
+        calc.currentRaw = calc.currentRaw.startsWith('-') ? calc.currentRaw.slice(1) : '-' + calc.currentRaw;
+        calcUpdateVisor(); return;
+      }
+      if (v === '⌫') {
+        if (calc.error || calc.resultShown || calc.waiting) return;
+        calc.currentRaw = calc.currentRaw.slice(0, -1);
+        if (calc.currentRaw === '' || calc.currentRaw === '-') calc.currentRaw = '0';
+        calcUpdateVisor(); return;
+      }
+      if (v === 'π' || v === 'e') {
+        if (calc.error || calc.resultShown) calcAllClear();
+        calc.currentRaw = toRaw(v === 'π' ? Math.PI : Math.E);
+        calc.waiting = false; calcUpdateVisor(); return;
+      }
+      inputUnary(v);
+    }
+
+    const LABELS = {'AC':'Limpar tudo','%DE':'Porcentagem de','%':'Porcentagem','÷':'Dividir','×':'Multiplicar','-':'Subtrair','+':'Somar','=':'Igual',',':'Vírgula decimal','000':'Três zeros','+/-':'Trocar sinal','⌫':'Apagar dígito','√':'Raiz quadrada','x²':'Ao quadrado','^':'Potência','1/x':'Inverso','π':'Pi','e':'Número de Euler','log':'Logaritmo base 10','ln':'Logaritmo natural','sin':'Seno em graus','cos':'Cosseno em graus','tan':'Tangente em graus'};
+    function makeKey(txt, kind){
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'key ' + kind;
+      b.textContent = txt;
+      b.setAttribute('aria-label', LABELS[txt] || txt);
+      b.onclick = () => { softHaptic(); handleCalcKey(txt); };
+      return b;
+    }
     function buildCalcKeys(){
       const keys = [
-        ['AC','fn'], ['%DE','fn'], ['%','fn'], ['÷','op'],
+        ['AC','fn'], ['⌫','fn'], ['%','fn'], ['÷','op'],
         ['7','num'], ['8','num'], ['9','num'], ['×','op'],
         ['4','num'], ['5','num'], ['6','num'], ['-','op'],
         ['1','num'], ['2','num'], ['3','num'], ['+','op'],
-        ['0','num'], ['.','num'], [',','num'], ['=','eq']
+        ['+/-','num'], ['0','num'], [',','num'], ['=','eq'],
+        ['%DE','fn'], ['000','num']
       ];
       const host = $('#calcKeys'); host.innerHTML = '';
-      keys.forEach(([txt, kind, extra]) => {
-        const b = document.createElement('button');
-        b.className = `key ${kind} ${extra || ''}`.trim();
-        b.textContent = txt === '.' ? '000' : txt;
-        b.onclick = () => { softHaptic(); handleCalcKey(txt); };
-        host.appendChild(b);
-      });
+      keys.forEach(([txt, kind]) => host.appendChild(makeKey(txt, kind)));
+      // %DE e 000 ocupam a última linha junto com um espaço visual
+      const sci = ['√','x²','^','1/x','π','e','log','ln','sin','cos','tan'];
+      const shost = $('#sciKeys'); shost.innerHTML = '';
+      sci.forEach(txt => shost.appendChild(makeKey(txt, 'sci')));
     }
-
     buildCalcKeys();
+    renderHistorico();
+
+    $('#btnSci').onclick = function(){
+      const open = $('#sciKeys').classList.toggle('open');
+      this.setAttribute('aria-pressed', open ? 'true' : 'false');
+    };
+    $('#btnHist').onclick = function(){
+      const open = $('#historyPanel').classList.toggle('open');
+      this.setAttribute('aria-pressed', open ? 'true' : 'false');
+      if (open) renderHistorico();
+    };
+    $('#btnClearHist').onclick = function(){
+      historico = []; saveHistorico(); renderHistorico();
+    };
+    document.addEventListener('keydown', function(e){
+      const k = e.key;
+      if (/^[0-9]$/.test(k)) handleCalcKey(k);
+      else if (k === ',' || k === '.') handleCalcKey(',');
+      else if (k === '+') handleCalcKey('+');
+      else if (k === '-') handleCalcKey('-');
+      else if (k === '*') handleCalcKey('×');
+      else if (k === '/') { e.preventDefault(); handleCalcKey('÷'); }
+      else if (k === '%') handleCalcKey('%');
+      else if (k === 'Enter' || k === '=') { e.preventDefault(); handleCalcKey('='); }
+      else if (k === 'Backspace') handleCalcKey('⌫');
+      else if (k === 'Escape') handleCalcKey('AC');
+    });
 </script>
 
 <script id="wv-splash-js">
@@ -463,7 +595,7 @@
                 splash.style.opacity = '0';
                 setTimeout(function() { splash.style.display = 'none'; }, 500);
             }
-        }, 2600);
+        }, 900);
     });
 </script>
 
